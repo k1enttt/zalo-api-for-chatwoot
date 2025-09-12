@@ -1,9 +1,11 @@
 import { Zalo, ThreadType } from "zca-js";
 import http from "http";
+import fs from "fs";
 
 async function main() {
     const zalo = new Zalo();
-    const api = await zalo.loginQR();
+    const cookieData = JSON.parse(fs.readFileSync("./cookie.json", "utf-8"));
+    const api = await zalo.login(cookieData);
 
     api.listener.on("message", (message) => {
         console.log("New message:", message);
