@@ -1,0 +1,4 @@
+API fetch profile: https://developers.chatwoot.com/api-reference/profile/fetch-user-profile,
+API tạo contact: https://developers.chatwoot.com/api-reference/contacts/create-contact,
+API tạo conversation: https://developers.chatwoot.com/api-reference/conversations/create-new-conversation,
+API tạo message: https://developers.chatwoot.com/api-reference/messages/create-new-message

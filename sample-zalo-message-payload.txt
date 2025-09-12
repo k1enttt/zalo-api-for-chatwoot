@@ -1,0 +1,40 @@
+New message: UserMessage {
+  type: 0,
+  data: [Object: null prototype] {
+    actionId: '11199534296670',
+    msgId: '7005382200333',
+    cliMsgId: '1757683334348',
+    msgType: 'webchat',
+    uidFrom: '175305021733683978',
+    idTo: '1791110114896997567',
+    dName: 'Kim Tuyền',
+    ts: '1757683335386',
+    status: 1,
+    content: '.',
+    notify: '1',
+    ttl: 0,
+    userId: '0',
+    uin: '0',
+    topOut: '0',
+    topOutTimeOut: '0',
+    topOutImprTimeOut: '0',
+    propertyExt: [Object: null prototype] {
+      color: 0,
+      size: 0,
+      type: 0,
+      subType: 0,
+      ext: '{"shouldParseLinkOrContact":0}'
+    },
+    paramsExt: [Object: null prototype] {
+      countUnread: 1,
+      containType: 0,
+      platformType: 2
+    },
+    cmd: 501,
+    st: 3,
+    at: 5,
+    realMsgId: '0'
+  },
+  threadId: '175305021733683978',
+  isSelf: false
+}

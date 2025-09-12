@@ -1,0 +1,22 @@
+{
+  payload: {
+    contact: {
+      additional_attributes: {},
+      availability_status: 'offline',
+      email: null,
+      id: 9,
+      name: 'Nguyen Vy',
+      phone_number: null,
+      blocked: false,
+      identifier: null,
+      thumbnail: '',
+      custom_attributes: {},
+      created_at: 1757689317,
+      contact_inboxes: [Array]
+    },
+    contact_inbox: {
+      inbox: [Object],
+      source_id: 'bada782b-c410-400b-89ea-9cde3bdcc803'
+    }
+  }
+}
