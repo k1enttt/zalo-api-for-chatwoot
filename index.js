@@ -1,7 +1,7 @@
-import { Zalo } from "zca-js";
-import http from "http";
+import { Zalo, ThreadType } from "zca-js";
 import fs from "fs/promises";
 import axios from "axios";
+import express from "express";
 
 // --- Configuration (User needs to fill this in) ---
 const CHATWOOT_URL = "https://1a4f2b78663b.ngrok-free.app"; // e.g., https://app.chatwoot.com
@@ -12,6 +12,9 @@ const CHATWOOT_INBOX_ID = "7"; // The ID of your API Channel inbox, cái này l�
 
 const ZALO_CONTACTS_FILE = './zalo_contacts.json';
 
+// --- Shared Variables ---
+let api; // Zalo API instance, accessible globally after login
+
 // --- Axios instance for Chatwoot API ---
 const chatwootAPI = axios.create({
     baseURL: CHATWOOT_URL,
@@ -21,7 +24,7 @@ const chatwootAPI = axios.create({
     }
 });
 
-// --- Helper Functions for Chatwoot API ---
+// --- Helper Functions for Chatwoot API (Zalo -> Chatwoot) ---
 
 async function createChatwootContact(accountId, inboxId, name) {
     try {
@@ -66,25 +69,22 @@ async function sendChatMessage(accountId, conversationId, content) {
     }
 }
 
-// --- Main Application Logic ---
+// --- Main Zalo Integration Logic ---
 
-async function main() {
-    console.log("Starting application...");
+async function initializeZaloListener() {
+    console.log("Initializing Zalo integration...");
 
-    // 1. Get Chatwoot Account ID on startup
-    const accountId = CHATWOOT_ACCOUNT_ID;
-    console.log(`Chatwoot Account ID: ${accountId}`);
-
-    // 2. Zalo Login
+    // 1. Zalo Login
     const zalo = new Zalo();
     const cookieData = JSON.parse(await fs.readFile("./cookie.json", "utf-8"));
-    const api = await zalo.login(cookieData);
+    api = await zalo.login(cookieData); // Assign to the global 'api' variable
+    console.log("Zalo login successful.");
 
-    // 3. Zalo Message Listener
+    // 2. Zalo Message Listener (Zalo -> Chatwoot)
     api.listener.on("message", async (message) => {
         if (message.isSelf) return;
 
-        console.log("New message from Zalo:", message.data.content);
+        console.log("Received new message from Zalo:", message.data.content);
 
         const zaloUserId = message.threadId;
         const zaloUserName = message.data.dName;
@@ -103,11 +103,8 @@ async function main() {
             } else {
                 // New user
                 console.log(`New Zalo user detected: ${zaloUserName}`);
-                const sourceId = await createChatwootContact(accountId, CHATWOOT_INBOX_ID, zaloUserName);
-                console.log(`Created Chatwoot contact with source_id: ${sourceId}`);
-
-                conversationId = await createChatwootConversation(accountId, sourceId);
-                console.log(`Created Chatwoot conversation with ID: ${conversationId}`);
+                const sourceId = await createChatwootContact(CHATWOOT_ACCOUNT_ID, CHATWOOT_INBOX_ID, zaloUserName);
+                conversationId = await createChatwootConversation(CHATWOOT_ACCOUNT_ID, sourceId);
 
                 // Save new user mapping
                 contacts[zaloUserId] = {
@@ -118,8 +115,7 @@ async function main() {
                 console.log(`Saved new contact mapping for ${zaloUserName}`);
             }
 
-            // Send the message to the determined conversation
-            await sendChatMessage(accountId, conversationId, content);
+            await sendChatMessage(CHATWOOT_ACCOUNT_ID, conversationId, content);
 
         } catch (err) {
             console.error("Error processing Zalo message:", err);
@@ -130,18 +126,61 @@ async function main() {
     console.log("Listening for new Zalo messages...");
 }
 
-// --- Server Setup ---
+// --- Express Server Setup ---
 
-const server = http.createServer((req, res) => {
-    res.writeHead(200, { "Content-Type": "text/plain" });
-    res.end("Zalo-Chatwoot integration is running...\n");
-});
+const app = express();
+app.use(express.json()); // Middleware to parse JSON bodies
 
 const PORT = 3012;
-server.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-    main().catch(err => {
-        console.error("Critical error in main function:", err);
+
+// Webhook endpoint for Chatwoot -> Zalo
+app.post('/webhook', async (req, res) => {
+    const payload = req.body;
+
+    // Ensure Zalo API is initialized before processing
+    if (!api) {
+        console.warn("Webhook received, but Zalo API not ready. Please wait.");
+        return res.status(503).send({ error: "Zalo service not initialized" });
+    }
+
+    // Filter for outgoing messages created by an agent
+    if (payload.event === 'message_created' && payload.message_type === 'outgoing') {
+        console.log("Received outgoing message from Chatwoot:", payload.content);
+        const content = payload.content;
+        const chatwootConversationId = payload.conversation.id;
+
+        try {
+            const contactsData = await fs.readFile(ZALO_CONTACTS_FILE, 'utf-8');
+            const contacts = JSON.parse(contactsData);
+            
+            // Reverse lookup to find zaloUserId from conversationId
+            const zaloUserId = Object.keys(contacts).find(
+                key => contacts[key].conversation_id === chatwootConversationId
+            );
+
+            if (zaloUserId) {
+                await api.sendMessage(
+                    { msg: content },
+                    zaloUserId,
+                    ThreadType.User
+                );
+                console.log(`Successfully sent message to Zalo user ${zaloUserId}`);
+            } else {
+                console.warn(`Could not find a matching Zalo user for Chatwoot conversation ${chatwootConversationId}`);
+            }
+        } catch (error) {
+            console.error("Error processing Chatwoot webhook:", error);
+        }
+    }
+
+    res.status(200).send('OK'); // Always respond 200 to Chatwoot
+});
+
+// Start the server, then initialize the Zalo listener
+app.listen(PORT, () => {
+    console.log(`Express server listening on port ${PORT}`);
+    initializeZaloListener().catch(err => {
+        console.error("Failed to initialize Zalo listener:", err);
         process.exit(1);
     });
 });
