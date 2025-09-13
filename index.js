@@ -4,10 +4,11 @@ import fs from "fs/promises";
 import axios from "axios";
 
 // --- Configuration (User needs to fill this in) ---
-const CHATWOOT_URL = "https://cw.tantran.dev"; // e.g., https://app.chatwoot.com
-const CHATWOOT_API_TOKEN = "3nSKh7JJx5b2h3kHaGR2DZa8"; // Kevin-admin/21520309@gm.uit.edu.vn
-const CHATWOOT_INBOX_NAME = "YOUR_INBOX_ID"; // The name of your API Channel inbox
-const CHATWOOT_INBOX_ID = "9"; // The ID of your API Channel inbox
+const CHATWOOT_URL = "https://1a4f2b78663b.ngrok-free.app"; // e.g., https://app.chatwoot.com
+const CHATWOOT_API_TOKEN = "Jw1rZykerpdt9Xw41Shwgv6g"; // Kien Ta Thuc
+const CHATWOOT_ACCOUNT_ID = "1"; // The ID of your Chatwoot account, cái này lấy trong Account Settings
+const CHATWOOT_INBOX_NAME = "Zalo Kiên"; // The name of your API Channel inbox
+const CHATWOOT_INBOX_ID = "7"; // The ID of your API Channel inbox, cái này lấy bằng cách gọi API get Inbox list
 
 const ZALO_CONTACTS_FILE = './zalo_contacts.json';
 
@@ -21,18 +22,6 @@ const chatwootAPI = axios.create({
 });
 
 // --- Helper Functions for Chatwoot API ---
-
-async function getAccountId() {
-    try {
-        const response = await chatwootAPI.get('/api/v1/profile');
-        console.log(`Fetched Chatwoot accounts:`, JSON.stringify(response.data, null, 2));
-        // Return the ID of the first account
-        return response.data.accounts[0].id;
-    } catch (error) {
-        console.error("Error fetching Chatwoot account ID:", error.message);
-        throw error;
-    }
-}
 
 async function createChatwootContact(accountId, inboxId, name) {
     try {
@@ -83,7 +72,7 @@ async function main() {
     console.log("Starting application...");
 
     // 1. Get Chatwoot Account ID on startup
-    const accountId = await getAccountId();
+    const accountId = CHATWOOT_ACCOUNT_ID;
     console.log(`Chatwoot Account ID: ${accountId}`);
 
     // 2. Zalo Login
@@ -115,7 +104,10 @@ async function main() {
                 // New user
                 console.log(`New Zalo user detected: ${zaloUserName}`);
                 const sourceId = await createChatwootContact(accountId, CHATWOOT_INBOX_ID, zaloUserName);
+                console.log(`Created Chatwoot contact with source_id: ${sourceId}`);
+
                 conversationId = await createChatwootConversation(accountId, sourceId);
+                console.log(`Created Chatwoot conversation with ID: ${conversationId}`);
 
                 // Save new user mapping
                 contacts[zaloUserId] = {
