@@ -37,44 +37,45 @@ It leverages the `zca-js` library for Zalo API interactions, `axios` for Chatwoo
 
 Below is a high-level diagram illustrating the bidirectional message flow within the system.
 
-**Chú thích luồng:**
-*   `[Z->C]`: Luồng tin nhắn từ Zalo đến Chatwoot.
-*   `[C->Z]`: Luồng tin nhắn từ Chatwoot đến Zalo.
+
+**Flow legend:**
+*   `[Z->C]`: Message flow from Zalo to Chatwoot.
+*   `[C->Z]`: Message flow from Chatwoot to Zalo.
 
 ```mermaid
 graph TD
     subgraph "Zalo"
-        ZaloUser("Người dùng Zalo")
-        ZaloBot("Tài khoản Zalo Bot")
+        ZaloUser("Zalo User")
+        ZaloBot("Zalo Bot Account")
     end
 
     subgraph "Chatwoot"
-        ChatwootAgent("Nhân viên Chatwoot")
-        ChatwootPlatform("Nền tảng Chatwoot")
+        ChatwootAgent("Chatwoot Agent")
+        ChatwootPlatform("Chatwoot Platform")
     end
 
-    subgraph "Ứng dụng tích hợp (Server Node.js)"
+    subgraph "Integration App (Node.js Server)"
         ZaloListener("zca-js Listener")
         ExpressServer("Express Webhook Server")
-        AppLogic("Logic ứng dụng: index.js")
+        AppLogic("App Logic: index.js")
         ZaloContacts("zalo_contacts.json")
     end
 
     %% Flow Zalo -> Chatwoot
-    ZaloUser -- "[Z->C] 1. Gửi tin nhắn" --> ZaloBot
-    ZaloBot -- "[Z->C] 2. Tin nhắn đến" --> ZaloListener
-    ZaloListener -- "[Z->C] 3. Xử lý" --> AppLogic
-    AppLogic -- "[Z->C] 4. Đọc/Ghi ánh xạ" --> ZaloContacts
-    AppLogic -- "[Z->C] 5. Tạo/Cập nhật Contact/Conversation & Gửi tin nhắn" --> ChatwootPlatform
-    ChatwootPlatform -- "[Z->C] 6. Hiển thị tin nhắn" --> ChatwootAgent
+    ZaloUser -- "[Z->C] 1. Send message" --> ZaloBot
+    ZaloBot -- "[Z->C] 2. Message received" --> ZaloListener
+    ZaloListener -- "[Z->C] 3. Process" --> AppLogic
+    AppLogic -- "[Z->C] 4. Read/Write mapping" --> ZaloContacts
+    AppLogic -- "[Z->C] 5. Create/Update Contact/Conversation & Send message" --> ChatwootPlatform
+    ChatwootPlatform -- "[Z->C] 6. Display message" --> ChatwootAgent
 
     %% Flow Chatwoot -> Zalo
-    ChatwootAgent -- "[C->Z] 1. Trả lời tin nhắn" --> ChatwootPlatform
-    ChatwootPlatform -- "[C->Z] 2. Gửi Webhook (message_created)" --> ExpressServer
-    ExpressServer -- "[C->Z] 3. Chuyển tiếp" --> AppLogic
-    AppLogic -- "[C->Z] 4. Đọc ánh xạ" --> ZaloContacts
-    AppLogic -- "[C->Z] 5. Gửi tin nhắn qua zca-js" --> ZaloBot
-    ZaloBot -- "[C->Z] 6. Gửi tin nhắn" --> ZaloUser
+    ChatwootAgent -- "[C->Z] 1. Reply to message" --> ChatwootPlatform
+    ChatwootPlatform -- "[C->Z] 2. Send Webhook (message_created)" --> ExpressServer
+    ExpressServer -- "[C->Z] 3. Forward" --> AppLogic
+    AppLogic -- "[C->Z] 4. Read mapping" --> ZaloContacts
+    AppLogic -- "[C->Z] 5. Send message via zca-js" --> ZaloBot
+    ZaloBot -- "[C->Z] 6. Send message" --> ZaloUser
 ```
 
 ## Features
